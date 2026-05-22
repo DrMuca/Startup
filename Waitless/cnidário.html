@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waitless | Login</title>
+    <style>
+        :root {
+            --bg-deep: #0f172a;
+            --bg-card: #1e293b;
+            --primary: #3b82f6;
+            --accent: #8b5cf6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --border: #334155;
+        }
+
+        * { box-sizing: border-box; }
+        body, html { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background-color: var(--bg-deep); color: var(--text-main); height: 100%; overflow: hidden; }
+
+        /* 1. TELA DE LOGIN INICIAL */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-deep); display: flex; justify-content: center; align-items: center; z-index: 2000;
+        }
+
+        .login-box {
+            background: var(--bg-card); padding: 40px; border-radius: 24px; border: 1px solid var(--border);
+            width: 100%; max-width: 400px; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+        }
+
+        /* 2. TELA DE SELEÇÃO */
+        #selection-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 1000;
+        }
+
+        /* 3. PAINÉIS */
+        .panel { display: none; padding-top: 80px; height: 100vh; overflow-y: auto; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        nav {
+            position: fixed; top: 0; width: 100%; z-index: 100;
+            background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(10px);
+            padding: 1rem 5%; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);
+        }
+
+        .logo-text { font-size: 1.5rem; font-weight: 900; background: linear-gradient(to right, #60a5fa, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        #live-clock { font-family: monospace; color: var(--success); background: #000; padding: 4px 10px; border-radius: 4px; }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+        .card { background: var(--bg-card); border: 1px solid var(--border); padding: 25px; border-radius: 20px; margin-bottom: 20px; }
+        
+        .opt-card { background: var(--bg-card); border: 1px solid var(--border); padding: 30px; border-radius: 24px; width: 250px; cursor: pointer; transition: 0.3s; margin: 10px; }
+        .opt-card:hover { border-color: var(--primary); transform: translateY(-5px); }
+
+        input { width: 100%; background: #0f172a; border: 1px solid var(--border); padding: 15px; border-radius: 10px; color: white; margin-bottom: 15px; font-size: 1rem; }
+        .btn { padding: 12px 25px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; transition: 0.2s; width: 100%; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-dim); width: auto; }
+
+        .queue-item { display: flex; justify-content: space-between; padding: 15px; background: rgba(255,255,255,0.03); border-radius: 10px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <!-- TELA DE LOGIN -->
+    <div id="login-screen">
+        <div class="login-box">
+            <h1 class="logo-text" style="font-size: 2.5rem;">Waitless</h1>
+            <p style="color: var(--text-dim); margin-bottom: 2rem;">Bem-vindo! Como devemos te chamar?</p>
+            <input type="text" id="user-name-input" placeholder="Seu nome completo">
+            <button class="btn btn-primary" onclick="doLogin()">Entrar na Plataforma</button>
+        </div>
+    </div>
+
+    <!-- TELA DE SELEÇÃO -->
+    <div id="selection-screen">
+        <h2 id="welcome-msg">Olá!</h2>
+        <p style="color: var(--text-dim);">Escolha seu perfil de acesso:</p>
+        <div style="display: flex; flex-wrap: wrap; justify-content: center;">
+            <div class="opt-card" onclick="showPanel('cliente')">
+                <h3 style="color: var(--primary);">Cliente</h3>
+                <p style="font-size: 0.8rem; color: var(--text-dim);">Quero buscar serviços e entrar em filas.</p>
+            </div>
+            <div class="opt-card" onclick="showPanel('empreendedor')">
+                <h3 style="color: var(--success);">Empreendedor</h3>
+                <p style="font-size: 0.8rem; color: var(--text-dim);">Quero gerir meu negócio.</p>
+            </div>
+            <div class="opt-card" onclick="showPanel('ambos')">
+                <h3 style="color: var(--accent);">Modo Ambos</h3>
+                <p style="font-size: 0.8rem; color: var(--text-dim);">Visão dual de usuário e gestor.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAV GLOBAL -->
+    <nav id="global-nav" style="display: none;">
+        <div class="logo-text" onclick="goBack()" style="cursor: pointer;">Waitless</div>
+        <div id="live-clock">00:00:00</div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <span id="display-user-name" style="font-size: 0.8rem; color: var(--text-dim);"></span>
+            <button class="btn btn-outline" onclick="goBack()" style="padding: 5px 10px; font-size: 0.7rem;">Sair</button>
+        </div>
+    </nav>
+
+    <!-- PAINEL CLIENTE -->
+    <div id="panel-cliente" class="panel">
+        <div class="container">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h3>Barbearia Premium</h3>
+                        <p style="color: var(--text-dim); margin: 0;">Fila atual: <span id="client-view-count">0</span> pessoas</p>
+                    </div>
+                    <button class="btn btn-primary" style="width: auto;" onclick="clientJoinQueue()">Entrar na Fila agora</button>
+                </div>
+            </div>
+            <p style="text-align: center; color: var(--text-dim); font-size: 0.8rem;">Mais estabelecimentos em breve...</p>
+        </div>
+    </div>
+
+    <!-- PAINEL EMPREENDEDOR -->
+    <div id="panel-empreendedor" class="panel">
+        <div class="container" style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 20px;">
+            <div class="card">
+                <h4>Check-in Manual</h4>
+                <p style="font-size: 0.8rem; color: var(--text-dim);">Adicione clientes que chegaram presencialmente.</p>
+                <input type="text" id="manual-name" placeholder="Nome do cliente">
+                <button class="btn btn-primary" onclick="addManual()">Adicionar</button>
+            </div>
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h4>Fila em Tempo Real</h4>
+                    <button class="btn btn-primary" style="width: auto; background: var(--success);" onclick="callNext()">Próximo</button>
+                </div>
+                <div id="main-queue-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAINEL AMBOS -->
+    <div id="panel-ambos" class="panel">
+        <div class="container">
+            <div class="card" style="border-color: var(--accent);">
+                <h3>Dashboard Unificado</h3>
+                <p>Olá <span class="user-span" style="color: var(--accent);"></span>, você está no modo de visualização dupla.</p>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="card">
+                    <h4>Sua Empresa</h4>
+                    <p id="mini-queue-status">Fila: 0 pessoas</p>
+                    <button class="btn btn-outline" style="width: 100%;" onclick="showPanel('empreendedor')">Gerenciar</button>
+                </div>
+                <div class="card">
+                    <h4>Como Cliente</h4>
+                    <p>Status: <span style="color: var(--primary);">Buscando...</span></p>
+                    <button class="btn btn-outline" style="width: 100%;" onclick="showPanel('cliente')">Ver Lojas</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = "";
+        let globalQueue = []; // Fila simulada centralizada
+
+        // 1. LOGIN
+        function doLogin() {
+            const name = document.getElementById('user-name-input').value.trim();
+            if(!name) return alert("Por favor, digite seu nome!");
+            
+            currentUser = name;
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('selection-screen').style.display = 'flex';
+            document.getElementById('welcome-msg').innerText = `Olá, ${name}!`;
+            document.querySelectorAll('.user-span').forEach(el => el.innerText = name);
+            document.getElementById('display-user-name').innerText = name;
+        }
+
+        // 2. NAVEGAÇÃO
+        function showPanel(type) {
+            document.getElementById('selection-screen').style.display = 'none';
+            document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
+            document.getElementById('global-nav').style.display = 'flex';
+            document.getElementById('panel-' + type).style.display = 'block';
+            updateUI();
+        }
+
+        function goBack() {
+            document.getElementById('global-nav').style.display = 'none';
+            document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
+            document.getElementById('selection-screen').style.display = 'flex';
+        }
+
+        // 3. LÓGICA DA FILA
+        function clientJoinQueue() {
+            if(globalQueue.includes(currentUser)) return alert("Você já está na fila!");
+            globalQueue.push(currentUser);
+            alert("Sucesso! Você entrou na fila da Barbearia Premium.");
+            updateUI();
+        }
+
+        function addManual() {
+            const name = document.getElementById('manual-name').value.trim();
+            if(!name) return;
+            globalQueue.push(name);
+            document.getElementById('manual-name').value = "";
+            updateUI();
+        }
+
+        function callNext() {
+            if(globalQueue.length === 0) return alert("Fila vazia!");
+            const next = globalQueue.shift();
+            alert(`📢 Chamando: ${next}`);
+            updateUI();
+        }
+
+        function updateUI() {
+            // Atualiza lista do empreendedor
+            const list = document.getElementById('main-queue-list');
+            if(list) {
+                list.innerHTML = globalQueue.map((name, i) => `
+                    <div class="queue-item">
+                        <span>${i+1}. <strong>${name}</strong></span>
+                        <span style="color: var(--primary); font-size: 0.8rem;">${name === currentUser ? '(VOCÊ)' : 'Aguardando'}</span>
+                    </div>
+                `).join('') || "<p style='color: var(--text-dim)'>Ninguém na fila</p>";
+            }
+
+            // Atualiza contador do cliente
+            const count = document.getElementById('client-view-count');
+            if(count) count.innerText = globalQueue.length;
+
+            // Atualiza mini dashboard
+            const mini = document.getElementById('mini-queue-status');
+            if(mini) mini.innerText = `Fila: ${globalQueue.length} pessoas`;
+        }
+
+        // 4. RELÓGIO
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('live-clock').innerText = now.toLocaleTimeString('pt-BR');
+        }, 1000);
+    </script>
+</body>
+</html>
